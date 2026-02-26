@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media – KePo Hockey</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ── Videoupote 16:9 ── */
+    .video-wrap {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: var(--radius);
+      background: #000;
+    }
+    .video-wrap iframe {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      border: none;
+    }
+
+    /* ── Mediakortit ── */
+    .media-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .media-card-body {
+      padding: 1rem 1.25rem 1.25rem;
+    }
+    .media-card-body h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1rem;
+      color: var(--black);
+    }
+    .media-card-body p {
+      margin: 0 0 0.75rem;
+      font-size: 0.88rem;
+      color: var(--gray);
+      line-height: 1.5;
+    }
+
+    /* ── Linkkipainikkeet ── */
+    .media-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .btn-media {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 1rem;
+      border-radius: 100px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+    .btn-media:hover { opacity: 0.85; }
+    .btn-spotify  { background: #1DB954; color: #fff; }
+    .btn-youtube  { background: #FF0000; color: #fff; }
+
+    /* ── Grid ── */
+    .media-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+    }
+    @media (max-width: 700px) {
+      .media-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ── Osion otsikot ── */
+    .media-section {
+      margin-bottom: 3rem;
+    }
+    .media-section-title {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--black);
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 3px solid var(--green-main);
+    }
+
+    /* ── Tulossa-merkki ── */
+    .coming-soon {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--yellow);
+      color: var(--black);
+      padding: 0.15rem 0.6rem;
+      border-radius: 100px;
+      vertical-align: middle;
+      margin-left: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="header-inner">
+      <a class="logo" href="index.html">
+        <img src="images/kepo-logo.png" alt="KePo" class="logo-img"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="logo-puck" style="display:none;">🏒</div>
+        <span class="logo-text">Ke<span>Po</span></span>
+      </a>
+      <button class="nav-toggle" aria-label="Valikko" onclick="toggleNav()">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="main-nav">
+        <a href="index.html">Etusivu</a>
+        <a href="roster.html">Kokoonpano</a>
+        <a href="schedule.html">Otteluohjelma</a>
+        <a href="treenit.html">Treenit</a>
+        <a href="gallery.html">Kuvagalleria</a>
+        <a href="media.html" class="active">Media</a>
+        <a href="archive.html">Muistojen Aarreaitta</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main>
+
+    <h1 class="section-title">Media</h1>
+    <p class="section-subtitle">Maalibiisi, coverit ja otteluiden koosteet</p>
+
+    <!-- ═══════════════════════════════════════════
+         KUNINGAS KEPO
+         ═══════════════════════════════════════════ -->
+    <section class="media-section">
+      <div class="media-section-title">🎵 Kuningas KePo</div>
+
+      <!-- ── Alkuperäinen ── -->
+      <div class="media-card" style="margin-bottom:1.5rem;">
+        <div class="video-wrap">
+          <iframe
+            src="https://www.youtube.com/embed/V2d7swcYgMM"
+            title="Kuningas KePO – Alkuperäinen"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen>
+          </iframe>
+        </div>
+        <div class="media-card-body">
+          <h3>KePo Kuningas KePo – Alkuperäinen</h3>
+          <p>KePon virallinen maalibiisi – soitetaan joka maalin jälkeen.</p>
+          <div class="media-links">
+            <!-- KORVAA: vaihda Spotify-biisien URL oikeaksi -->
+            <a href="SPOTIFY_URL_TAHAN" target="_blank" rel="noopener" class="btn-media btn-spotify">
+              ♫ Kuuntele Spotifyssa (tulossa)
+            </a>
+            <a href="https://www.youtube.com/watch?v=V2d7swcYgMM" target="_blank" rel="noopener" class="btn-media btn-youtube">
+              ▶ Avaa YouTubessa
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Cover ── -->
+      <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem; color:var(--gray);">Coverit</h2>
+      <div class="media-grid-2">
+
+        <!-- Cover 1 – KORVAA VIDEO_ID ja tiedot -->
+        <div class="media-card">
+          <div class="video-wrap">
+            <iframe
+              src="https://www.youtube.com/embed/r6mZK8PF3N0"
+              title="Kuningas KePo (metalli)"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="media-card-body">
+            <p>Metalli versio</p>
+            <div class="media-links">
+              <a href="SPOTIFY_URL_COVER1" target="_blank" rel="noopener" class="btn-media btn-spotify">
+                ♫ Spotify
+              </a>
+            </div>
+          </div>
+        </div>
+        <!-- Cover 2 – KORVAA VIDEO_ID ja tiedot -->
+        <div class="media-card">
+          <div class="video-wrap">
+            <iframe
+              src="https://www.youtube.com/embed/90MELawZczs"
+              title="Kuningas KePo (akustinen)"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="media-card-body">
+            <p>Akustinen versio</p>
+            <div class="media-links">
+              <a href="SPOTIFY_URL_COVER1" target="_blank" rel="noopener" class="btn-media btn-spotify">
+                ♫ Spotify
+              </a>
+            </div>
+          </div>
+        </div>
+        <!-- Cover 3 – KORVAA VIDEO_ID ja tiedot -->
+        <div class="media-card">
+          <div class="video-wrap">
+            <iframe
+              src="https://www.youtube.com/embed/tsEA1S-uiiY"
+              title="Kuningas KePo (kantri)"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="media-card-body">
+            <p>Kantri versio</p>
+            <div class="media-links">
+              <a href="SPOTIFY_URL_COVER2" target="_blank" rel="noopener" class="btn-media btn-spotify">
+                ♫ Spotify
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lisää covereita kopioimalla yllä olevan kortin HTML tähän -->
+
+      </div><!-- /media-grid-2 -->
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         MAALIOSAUKSET
+         ═══════════════════════════════════════════ -->
+    <section class="media-section">
+      <div class="media-section-title">
+        🏒 Maalikoosteet
+        <span class="coming-soon">Tulossa</span>
+      </div>
+
+      <div class="info-box">
+        Tänne tulee kauden maalikoosteet sitä mukaa kun niitä kertyy.
+        Lisää video kopioimalla alla oleva pohja ja vaihtamalla YouTube-tunnukset.
+      </div>
+
+      <!-- Maaliosaus-pohja – poista kommentit kun lisäät oikean videon:
+
+      <div class="media-grid-2" style="margin-top:1.5rem;">
+
+        <div class="media-card">
+          <div class="video-wrap">
+            <iframe
+              src="https://www.youtube.com/embed/VIDEO_ID_TAHAN"
+              title="KePo Maaliosaus – Ottelu pvm"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="media-card-body">
+            <h3>KePo vs VastustajaN – pp.kk.vvvv</h3>
+            <p>Ottelun maaliosaus. Lopputulos: 5–3.</p>
+          </div>
+        </div>
+
+      </div>
+
+      -->
+
+    </section>
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>&copy; 2026 KePo Hockey · Lappeenranta &nbsp;&bull;&nbsp; Tehty ❤️:llä ja 🍺:lla</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+
+</body>
+</html>

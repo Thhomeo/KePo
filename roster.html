@@ -5,30 +5,118 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kokoonpano – KePo Hockey</title>
   <link rel="stylesheet" href="css/style.css" />
+  <!-- SheetJS – lukee XLS/XLSX/CSV tiedostot selaimessa -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <style>
-    .spinner {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      color: var(--gray);
-      font-size: 0.95rem;
-      padding: 1.5rem 0;
-    }
-    .spinner::before {
-      content: '';
-      width: 20px; height: 20px;
-      border: 3px solid var(--green-light);
-      border-top-color: var(--green-main);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      flex-shrink: 0;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #api-source {
-      font-size: 0.78rem;
-      color: var(--gray);
+    /* --- Tuontialueet --- */
+    .import-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
       margin-bottom: 1rem;
     }
+    @media (max-width: 640px) {
+      .import-grid { grid-template-columns: 1fr; }
+    }
+
+    .zone-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.4rem;
+    }
+    .zone-label small { font-weight: 400; color: var(--gray); text-transform: none; }
+
+    .import-zone {
+      border: 2px dashed var(--green-main);
+      border-radius: var(--radius);
+      background: var(--white);
+      transition: background 0.2s, border-color 0.2s;
+      min-height: 88px;
+    }
+    .import-zone.drag-over {
+      background: var(--green-light);
+      border-color: var(--green-dark);
+    }
+
+    .zone-before {
+      padding: 1.25rem 1rem;
+      text-align: center;
+      cursor: pointer;
+    }
+    .zone-before .import-icon  { font-size: 1.6rem; line-height: 1; margin-bottom: 0.25rem; }
+    .zone-before .import-title { font-weight: 700; color: var(--green-dark); font-size: 0.9rem; }
+    .zone-before .import-sub   { font-size: 0.8rem; color: var(--gray); margin-top: 0.15rem; }
+    .zone-before .import-hint  {
+      display: inline-block;
+      font-size: 0.72rem;
+      color: var(--gray);
+      background: var(--light);
+      padding: 0.2rem 0.7rem;
+      border-radius: 100px;
+      margin-top: 0.45rem;
+    }
+
+    .zone-after {
+      display: none;
+      padding: 0.7rem 1rem;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      background: var(--green-light);
+      border-radius: calc(var(--radius) - 2px);
+      font-size: 0.85rem;
+      color: var(--green-dark);
+      font-weight: 600;
+    }
+    .zone-after .zone-info { flex: 1; font-weight: 400; font-size: 0.8rem; }
+
+    .template-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* --- Pikku napit --- */
+    .btn-sm {
+      padding: 0.3rem 0.85rem;
+      border-radius: 100px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid var(--green-main);
+      background: var(--green-main);
+      color: var(--white);
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .btn-sm:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    .btn-sm.ghost { background: transparent; color: var(--green-dark); }
+    .btn-sm.ghost:hover { background: rgba(0,152,74,0.1); }
+    .btn-sm.outline {
+      background: transparent;
+      color: var(--green-dark);
+      border-color: var(--green-main);
+    }
+    .btn-sm.outline:hover { background: var(--green-light); }
+
+    /* --- Statukset (loukkaantuminen jne.) --- */
+    .status-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      margin-top: 0.2rem;
+      line-height: 1.4;
+    }
+    .status-injured { background: #fee2e2; color: #dc2626; }
+    .status-doubt   { background: #ffedd5; color: #ea580c; }
+    .status-ban     { background: #fef9c3; color: #ca8a04; }
+    .status-other   { background: #f3f4f6; color: #374151; }
   </style>
 </head>
 <body>
@@ -49,7 +137,9 @@
         <a href="index.html">Etusivu</a>
         <a href="roster.html" class="active">Kokoonpano</a>
         <a href="schedule.html">Otteluohjelma</a>
+        <a href="treenit.html">Treenit</a>
         <a href="gallery.html">Kuvagalleria</a>
+        <a href="media.html">Media</a>
         <a href="archive.html">Muistojen Aarreaitta</a>
       </nav>
     </div>
@@ -61,7 +151,7 @@
     <h1 class="section-title">Joukkuekokoonpano</h1>
     <p class="section-subtitle">Kuntokiekko Etelä-Karjala – Kausi 2025–26</p>
 
-    <!-- Kauden tilastosummary (päivittyy automaattisesti) -->
+    <!-- Tilastosummary -->
     <div class="stats-row" style="margin-bottom:2rem;">
       <div class="stat-pill">
         <div class="value" id="stat-players">–</div>
@@ -81,16 +171,63 @@
       </div>
     </div>
 
-    <div class="info-box">
-      Päivitä pelaajien pisteet muokkaamalla tätä tiedostoa (<code>roster.html</code>).
-      Tilastokortit päivittyvät automaattisesti taulukon lukujen perusteella.
+    <!-- ─── Tuontialueet ─── -->
+    <div class="import-grid">
+
+      <!-- 1. Pelaajaprofiilit (oma tiedosto) -->
+      <div>
+        <div class="zone-label">1. Pelaajaprofiilit <small>(kertaluonteinen)</small></div>
+        <div class="import-zone" id="profiles-zone">
+          <input type="file" id="profiles-input" accept=".xls,.xlsx,.csv" style="display:none" />
+          <div class="zone-before" onclick="document.getElementById('profiles-input').click()">
+            <div class="import-icon">📋</div>
+            <div class="import-title">Tuo pelaajaprofiilit</div>
+            <div class="import-sub">Oma Excel: #, nimi, pelipaikka, kätisyys, status</div>
+            <div class="import-hint">Raahaa tiedosto tai klikkaa</div>
+          </div>
+          <div class="zone-after" id="profiles-after">
+            <span>✅</span>
+            <span class="zone-info" id="profiles-info"></span>
+            <button class="btn-sm outline" onclick="document.getElementById('profiles-input').click()">↑ Päivitä</button>
+            <button class="btn-sm ghost" onclick="resetProfiles()">× Nollaa</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Pistepörssi (tulospalvelu) -->
+      <div>
+        <div class="zone-label">2. Pistetilastot <small>(viikoittainen)</small></div>
+        <div class="import-zone" id="stats-zone">
+          <input type="file" id="stats-input" accept=".xls,.xlsx" style="display:none" />
+          <div class="zone-before" onclick="document.getElementById('stats-input').click()">
+            <div class="import-icon">📊</div>
+            <div class="import-title">Päivitä pisteet</div>
+            <div class="import-sub">Tulospalvelu → Pistepörssi → Vie XLS</div>
+            <div class="import-hint">Raahaa tiedosto tai klikkaa</div>
+          </div>
+          <div class="zone-after" id="stats-after">
+            <span>✅</span>
+            <span class="zone-info" id="stats-info"></span>
+            <button class="btn-sm outline" onclick="document.getElementById('stats-input').click()">↑ Päivitä</button>
+            <button class="btn-sm ghost" onclick="resetStats()">× Nollaa</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /import-grid -->
+
+    <!-- Pohja-Excel lataus -->
+    <div class="template-row">
+      <button class="btn-sm outline" onclick="downloadTemplate()">⬇ Lataa pohja-Excel (kepo-pelaajat.csv)</button>
     </div>
 
+    <!-- Selite -->
     <p style="margin-bottom:1rem; font-size:0.88rem; color:var(--gray);">
       <span class="position-badge pos-f">H</span> Hyökkääjä &nbsp;
       <span class="position-badge pos-d">P</span> Puolustaja &nbsp;
       <span class="position-badge pos-g">MV</span> Maalivahti &nbsp;&nbsp;
-      <strong>M</strong> = Maalit &nbsp;·&nbsp; <strong>S</strong> = Syötöt &nbsp;·&nbsp; <strong>P</strong> = Pisteet
+      <strong>M</strong> = Maalit &nbsp;·&nbsp; <strong>S</strong> = Syötöt &nbsp;·&nbsp; <strong>P</strong> = Pisteet &nbsp;&nbsp;
+      Kätisyys: <strong>O</strong> oikea &nbsp;·&nbsp; <strong>V</strong> vasen &nbsp;·&nbsp; <strong>🪵</strong> puukäsi
     </p>
 
     <div class="table-wrap">
@@ -106,14 +243,13 @@
             <th class="center">P</th>
           </tr>
         </thead>
-        <tbody>
-          <!-- ── Lisää / muokkaa pelaajia tähän ──
-               Muista päivittää P = M + S aina kun muutat pisteitä! -->
+        <tbody id="pelaajataulukko-body">
+          <!-- Esimerkkidata – korvautuu tuonnin jälkeen -->
           <tr>
             <td>1</td>
             <td><strong>Pelaaja Yksi</strong></td>
             <td><span class="position-badge pos-g">MV</span></td>
-            <td>–</td>
+            <td>O</td>
             <td class="center">0</td>
             <td class="center">0</td>
             <td class="center"><span class="points-p">0</span></td>
@@ -138,7 +274,9 @@
           </tr>
           <tr>
             <td>14</td>
-            <td><strong>Jari Jäähile</strong></td>
+            <td><strong>Jari Jäähile</strong>
+              <br><small class="status-badge status-injured">🤕 Loukkaantunut</small>
+            </td>
             <td><span class="position-badge pos-d">P</span></td>
             <td>V</td>
             <td class="center"><span class="points-g">1</span></td>
@@ -147,7 +285,9 @@
           </tr>
           <tr>
             <td>19</td>
-            <td><strong>Timo Tuuletar</strong></td>
+            <td><strong>Timo Tuuletar</strong>
+              <br><small class="status-badge status-doubt">❓ Epävarma</small>
+            </td>
             <td><span class="position-badge pos-d">P</span></td>
             <td>O</td>
             <td class="center"><span class="points-g">0</span></td>
@@ -163,9 +303,14 @@
             <td class="center"><span class="points-a">2</span></td>
             <td class="center"><span class="points-p">4</span></td>
           </tr>
-          <!-- Lisää pelaajia tähän samalla kaavalla -->
         </tbody>
       </table>
+    </div>
+
+    <div id="manual-info" class="info-box" style="margin-top:1.5rem;">
+      Näet nyt esimerkkitietoja. Aloita lataamalla pohja-Excel yllä, täytä pelaajatiedot
+      ja tuo se kohtaan&nbsp;<strong>1</strong>. Päivitä pisteet tuomalla tulospalvelun
+      XLS kohtaan&nbsp;<strong>2</strong>.
     </div>
 
   </main>
@@ -176,119 +321,356 @@
   </footer>
 
   <script src="js/main.js"></script>
-  <script src="js/kepo-api.js"></script>
   <script>
-    /* --- Pelipaikkojen suomennokset --- */
-    const ROLE_MAP = {
-      'Maalivahti'         : { label: 'MV', cls: 'pos-g' },
-      'Vasen puolustaja'   : { label: 'P',  cls: 'pos-d' },
-      'Oikea puolustaja'   : { label: 'P',  cls: 'pos-d' },
-      'Puolustaja'         : { label: 'P',  cls: 'pos-d' },
-      'Keskushyökkääjä'    : { label: 'H',  cls: 'pos-f' },
-      'Vasen laitahyökkääjä': { label: 'H', cls: 'pos-f' },
-      'Oikea laitahyökkääjä': { label: 'H', cls: 'pos-f' },
-      'Hyökkääjä'          : { label: 'H',  cls: 'pos-f' },
-    };
+    /* ================================================================
+       Kokoonpano – kaksi erillistä tiedostoa:
+         1. kepo-pelaajat.csv  (oma Excel: #, nimi, PP, kätisyys, status)
+         2. Tulospalvelun XLS  (pistepörssi: M, S, P)
+       Yhdistetään nimen perusteella, tallennetaan localStorageen.
+       ================================================================ */
 
-    function getRole(player) {
-      const name = player.RoleName ?? player.Role ?? player.Position ?? '';
-      return ROLE_MAP[name] ?? { label: '–', cls: 'pos-f' };
-    }
+    const KEPO_NAMES   = ['KePo', 'Ke-Po', 'KEPO', 'kepo'];
+    const KEY_PROFILES = 'kepo_profiles_v1';
+    const KEY_STATS    = 'kepo_stats_v1';
 
-    function playerName(p) {
-      if (p.FirstName && p.LastName) return `${p.FirstName} ${p.LastName}`;
-      if (p.Name) return p.Name;
-      if (p.FullName) return p.FullName;
-      return `Pelaaja ${p.PlayerID ?? '?'}`;
-    }
+    /* ── Apufunktiot ── */
 
-    function val(p, ...keys) {
-      for (const k of keys) {
-        if (p[k] !== undefined && p[k] !== null) return parseInt(p[k]) || 0;
+    function findCol(headers, ...candidates) {
+      for (const c of candidates) {
+        const i = headers.findIndex(h => String(h || '').trim() === c);
+        if (i >= 0) return i;
       }
-      return 0;
+      return -1;
     }
 
-    function buildTable(players) {
-      /* Järjestä pisteiden mukaan laskevaan järjestykseen */
+    function normalizeName(name) {
+      return String(name || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    }
+
+    function normalizeStatus(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s || s === 'ok' || s === 'kunnossa') return '';
+      if (s.includes('loukkaan') || s === 'l' || s === 'loukkis') return 'Loukkaantunut';
+      if (s.includes('epävarma') || s === '?') return 'Epävarma';
+      if (s.includes('pelikiellossa') || s === 'pk') return 'Pelikiellossa';
+      return String(raw || '').trim();
+    }
+
+    function posBadge(pos) {
+      const p = String(pos || '').trim().toUpperCase();
+      if (p === 'MV') return { label: 'MV', cls: 'pos-g' };
+      if (p === 'P')  return { label: 'P',  cls: 'pos-d' };
+      return { label: 'H', cls: 'pos-f' };
+    }
+
+    function formatHand(raw) {
+      const h = String(raw || '').trim().toLowerCase();
+      if (h === 'p' || h === 'puukäsi') return '🪵';
+      return String(raw || '').trim() || '–';
+    }
+
+    function statusHTML(status) {
+      if (!status) return '';
+      const s = String(status).toLowerCase();
+      if (s.includes('loukkaan')) return '<br><small class="status-badge status-injured">🤕 Loukkaantunut</small>';
+      if (s.includes('epävarma')) return '<br><small class="status-badge status-doubt">❓ Epävarma</small>';
+      if (s.includes('pelikiellossa')) return '<br><small class="status-badge status-ban">🚫 Pelikiellossa</small>';
+      return `<br><small class="status-badge status-other">${status}</small>`;
+    }
+
+    /* ── Tallennetun datan luku ── */
+
+    function loadProfiles() {
+      try { return JSON.parse(localStorage.getItem(KEY_PROFILES)) || null; } catch { return null; }
+    }
+    function loadStats() {
+      try { return JSON.parse(localStorage.getItem(KEY_STATS)) || null; } catch { return null; }
+    }
+
+    /* ── Yhdistä + renderöi taulukko ── */
+
+    function mergeAndRender() {
+      const profileData = loadProfiles();
+      const statsData   = loadStats();
+      const profiles    = profileData?.players || [];
+      const statsArr    = statsData?.stats     || [];
+
+      /* Rakenna hakemisto pisteiden haun nopeuttamiseksi */
+      const statsMap = {};
+      statsArr.forEach(s => { statsMap[normalizeName(s.name)] = s; });
+
+      let players = [];
+
+      if (profiles.length > 0) {
+        /* Profiilit pohjana – täytetään pisteet päälle */
+        players = profiles.map(p => {
+          const s = statsMap[normalizeName(p.name)] || { g: 0, a: 0, pts: 0 };
+          return { ...p, g: s.g, a: s.a, pts: s.pts };
+        });
+        /* Lisää pistepörssistä pelaajat, joita ei löydy profiileista */
+        statsArr.forEach(s => {
+          if (!profiles.find(p => normalizeName(p.name) === normalizeName(s.name))) {
+            players.push({ num: '–', name: s.name, pos: 'H', hand: '–', status: '', g: s.g, a: s.a, pts: s.pts });
+          }
+        });
+      } else {
+        /* Ei profiileja – näytä pelkät pisteet */
+        players = statsArr.map(s => ({ num: '–', name: s.name, pos: 'H', hand: '–', status: '', g: s.g, a: s.a, pts: s.pts }));
+      }
+
+      if (players.length === 0) return;
+
+      /* Järjestä pelinumeron mukaan; numerottomat (–) loppuun */
       players.sort((a, b) => {
-        const pB = val(b, 'Points', 'Pts') + val(b, 'Goals', 'G') + val(b, 'Assists', 'A');
-        const pA = val(a, 'Points', 'Pts') + val(a, 'Goals', 'G') + val(a, 'Assists', 'A');
-        return pB - pA || val(b, 'Goals', 'G') - val(a, 'Goals', 'G');
+        const na = parseInt(a.num), nb = parseInt(b.num);
+        if (isNaN(na) && isNaN(nb)) return 0;
+        if (isNaN(na)) return 1;
+        if (isNaN(nb)) return -1;
+        return na - nb;
       });
 
+      const tbody = document.getElementById('pelaajataulukko-body');
       let totalG = 0, totalA = 0, totalP = 0;
 
-      const rows = players.map((p, i) => {
-        const g    = val(p, 'Goals', 'G', 'goals');
-        const a    = val(p, 'Assists', 'A', 'assists');
-        const pts  = val(p, 'Points', 'Pts', 'points') || g + a;
-        const role = getRole(p);
-        const hand = p.Shoots ?? p.Hand ?? p.Handedness ?? '–';
-        const num  = p.JerseyNumber ?? p.Number ?? p.ShirtNumber ?? '–';
+      const maxPts = Math.max(...players.map(p => p.pts || 0));
 
+      tbody.innerHTML = players.map(p => {
+        const badge = posBadge(p.pos);
+        const g = p.g || 0, a = p.a || 0, pts = p.pts || 0;
         totalG += g; totalA += a; totalP += pts;
-
+        const crown = (pts === maxPts && maxPts > 0) ? '🏆 ' : '';
         return `
           <tr>
-            <td>${num}</td>
-            <td><strong>${playerName(p)}</strong></td>
-            <td><span class="position-badge ${role.cls}">${role.label}</span></td>
-            <td>${hand}</td>
+            <td>${p.num || '–'}</td>
+            <td><strong>${crown}${p.name}</strong>${statusHTML(p.status)}</td>
+            <td><span class="position-badge ${badge.cls}">${badge.label}</span></td>
+            <td>${formatHand(p.hand)}</td>
             <td class="center"><span class="points-g">${g}</span></td>
             <td class="center"><span class="points-a">${a}</span></td>
             <td class="center"><span class="points-p">${pts}</span></td>
           </tr>`;
       }).join('');
 
-      /* Päivitä tilastokortit */
       document.getElementById('stat-players').textContent = players.length;
       document.getElementById('stat-goals').textContent   = totalG;
       document.getElementById('stat-assists').textContent = totalA;
       document.getElementById('stat-points').textContent  = totalP;
 
-      return `
-        <div class="info-box" style="margin-bottom:1rem;">
-          <strong>M</strong> = Maalit &nbsp;·&nbsp; <strong>S</strong> = Syötöt &nbsp;·&nbsp;
-          <strong>P</strong> = Pisteet (M+S) &nbsp;·&nbsp; Järjestetty pisteiden mukaan.
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Nimi</th>
-                <th>Pelipaikka</th>
-                <th>Kätisyys</th>
-                <th class="center">M</th>
-                <th class="center">S</th>
-                <th class="center">P</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>`;
+      document.getElementById('manual-info').style.display = 'none';
+
+      /* Päivitä tuontialueiden ulkonäkö */
+      if (profileData?.players?.length > 0) {
+        const d = new Date(profileData.importedAt);
+        document.getElementById('profiles-after').style.display = 'flex';
+        document.querySelector('#profiles-zone .zone-before').style.display = 'none';
+        document.getElementById('profiles-info').textContent =
+          `${profileData.players.length} pelaajaa – ${d.toLocaleDateString('fi-FI')}`;
+      }
+      if (statsData?.stats?.length > 0) {
+        const d = new Date(statsData.importedAt);
+        document.getElementById('stats-after').style.display = 'flex';
+        document.querySelector('#stats-zone .zone-before').style.display = 'none';
+        document.getElementById('stats-info').textContent =
+          `${statsData.stats.length} pelaajaa – ${d.toLocaleDateString('fi-FI')} klo ${d.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' })}`;
+      }
     }
 
-    /* Laske tilastot automaattisesti taulukosta sivun latautuessa */
-    function laskeTilastot() {
-      const rivit = document.querySelectorAll('#pelaajataulukko tbody tr');
-      let pelaajat = 0, maalit = 0, syotot = 0, pisteet = 0;
-      rivit.forEach(rivi => {
-        const solut = rivi.querySelectorAll('td');
-        if (solut.length < 7) return;
-        pelaajat++;
-        maalit  += parseInt(solut[4].textContent) || 0;
-        syotot  += parseInt(solut[5].textContent) || 0;
-        pisteet += parseInt(solut[6].textContent) || 0;
+    /* ── Tiedostolukija: tunnistaa enkoodauksen automaattisesti ──
+         CSV:  Jos tiedostossa on UTF-8 BOM → käytetään UTF-8.
+               Muuten oletetaan Windows-1252 (Excel:n oletustallennusmuoto).
+         XLS/XLSX: SheetJS lukee enkoodauksen suoraan tiedostosta.        */
+    function readFileAsWorkbook(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Tiedoston lukeminen epäonnistui.'));
+        reader.onload  = function(e) {
+          try {
+            const buf   = e.target.result;
+            const bytes = new Uint8Array(buf);
+            let wb;
+            if (file.name.toLowerCase().endsWith('.csv')) {
+              /* UTF-8 oletus (BOM käsitellään automaattisesti) */
+              const text = new TextDecoder('utf-8').decode(buf);
+              wb = XLSX.read(text, { type: 'string' });
+            } else {
+              /* Excel-binäärimuoto – codepage luetaan tiedostosta */
+              wb = XLSX.read(bytes, { type: 'array', codepage: 1252 });
+            }
+            resolve(wb);
+          } catch(err) { reject(err); }
+        };
+        reader.readAsArrayBuffer(file);
       });
-      document.getElementById('stat-players').textContent = pelaajat;
-      document.getElementById('stat-goals').textContent   = maalit;
-      document.getElementById('stat-assists').textContent = syotot;
-      document.getElementById('stat-points').textContent  = pisteet;
     }
 
-    document.addEventListener('DOMContentLoaded', laskeTilastot);
+    /* ── Pelaajaprofiilit: tuonti ── */
+
+    async function processProfilesFile(file) {
+      if (!file) return;
+      try {
+        const wb   = await readFileAsWorkbook(file);
+        const ws   = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+        if (rows.length < 2) throw new Error('Tiedosto on tyhjä.');
+
+        const headers   = rows[0].map(h => String(h || '').trim());
+        const numIdx    = findCol(headers, '#', 'Numero', 'Nro', 'N');
+        const nameIdx   = findCol(headers, 'Nimi', 'Pelaaja', 'Name');
+        const posIdx    = findCol(headers, 'Pelipaikka', 'PP', 'Pos');
+        const handIdx   = findCol(headers, 'Kätisyys', 'Käsi', 'K', 'Hand');
+        const statusIdx = findCol(headers, 'Status', 'Kunto', 'Tilanne');
+
+        if (nameIdx < 0) throw new Error('Nimi-saraketta ei löydy.\n\nVarmista, että käytät pohja-Exceliä.');
+
+        const players = rows.slice(1)
+          .map(r => ({
+            num    : String(r[numIdx]    || '').trim() || '–',
+            name   : String(r[nameIdx]   || '').trim(),
+            pos    : String(r[posIdx]    || '').trim() || 'H',
+            hand   : String(r[handIdx]   || '').trim() || '–',
+            status : normalizeStatus(r[statusIdx])
+          }))
+          .filter(p => p.name && !p.name.startsWith('--'));
+
+        if (players.length === 0) throw new Error('Yhtään pelaajaa ei löytynyt.');
+
+        localStorage.setItem(KEY_PROFILES, JSON.stringify({ players, importedAt: new Date().toISOString() }));
+        mergeAndRender();
+
+      } catch (err) {
+        alert('Pelaajaprofiilit: lukeminen epäonnistui.\n\n' + err.message);
+      }
+    }
+
+    /* ── Pistepörssi: tuonti ── */
+
+    async function processStatsFile(file) {
+      if (!file) return;
+      try {
+        const wb   = await readFileAsWorkbook(file);
+        const ws   = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+        if (rows.length < 2) throw new Error('Tiedosto on tyhjä.');
+
+        const headers    = rows[0].map(h => String(h || '').trim());
+        const playerIdx  = findCol(headers, 'Pelaaja', 'Nimi', 'Player');
+        const teamIdx    = findCol(headers, 'Joukkue', 'Seura', 'Team');
+        const goalsIdx   = findCol(headers, 'M', 'Maalit', 'G');
+        const assistsIdx = findCol(headers, 'S', 'Syötöt', 'A');
+        const pointsIdx  = findCol(headers, 'P', 'Pisteet', 'Pts');
+
+        if (teamIdx < 0) throw new Error('Joukkue-saraketta ei löydy.\n\nOnhan tiedosto tulospalvelun pistepörssi-XLS?');
+
+        const stats = rows.slice(1)
+          .filter(r => KEPO_NAMES.includes(String(r[teamIdx] || '').trim()))
+          .map(r => ({
+            name : String(r[playerIdx] || '').trim(),
+            g    : parseInt(r[goalsIdx])   || 0,
+            a    : parseInt(r[assistsIdx]) || 0,
+            pts  : parseInt(r[pointsIdx])  || 0
+          }))
+          .filter(s => s.name);
+
+        if (stats.length === 0) {
+          const teams = [...new Set(rows.slice(1).map(r => String(r[teamIdx] || '').trim()))]
+            .filter(Boolean).slice(0, 10).join(', ');
+          alert(`KePon pelaajia ei löytynyt.\n\nJoukkueet tiedostossa:\n${teams}\n\nJos KePo näkyy eri nimellä, ilmoita se!`);
+          return;
+        }
+
+        localStorage.setItem(KEY_STATS, JSON.stringify({ stats, importedAt: new Date().toISOString() }));
+        mergeAndRender();
+
+      } catch (err) {
+        alert('Pistepörssi: lukeminen epäonnistui.\n\n' + err.message);
+      }
+    }
+
+    /* ── Pohja-CSV lataus ── */
+
+    function downloadTemplate() {
+      const rivit = [
+        ['#', 'Nimi', 'Pelipaikka', 'Kätisyys', 'Status'],
+        ['1',  'KORHONEN Matti',   'MV', 'O', ''],
+        ['7',  'VIRTANEN Juha',    'H',  'V', ''],
+        ['14', 'MÄKINEN Pekka',    'P',  'O', ''],
+        ['19', 'NIEMI Timo',       'H',  'V', 'Loukkaantunut'],
+        ['22', 'LAINE Aleksi',     'H',  'O', 'Epävarma'],
+        ['',   '',                  '',   '',  ''],
+        ['', '-- OHJEET --',           '', '', ''],
+        ['', 'Pelipaikka: MV = Maalivahti  |  H = Hyökkääjä  |  P = Puolustaja', '', '', ''],
+        ['', 'Kätisyys: O = oikea  |  V = vasen  |  P = Puukäsi 🪵', '', '', ''],
+        ['', 'Status: (tyhjä) = OK  |  Loukkaantunut  |  Epävarma  |  Pelikiellossa', '', '', ''],
+        ['', 'TÄRKEÄÄ: Nimi-sarakkeen täytyy vastata pistepörssin nimiä (SUKUNIMI Etunimi)', '', '', ''],
+      ];
+      const csv = '\uFEFF' + rivit.map(r => r.join(';')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url; a.download = 'kepo-pelaajat-pohja.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* ── Nollaus ── */
+
+    function resetProfiles() {
+      if (confirm('Poistetaanko pelaajaprofiilit? Pisteet säilyvät.')) {
+        localStorage.removeItem(KEY_PROFILES);
+        location.reload();
+      }
+    }
+    function resetStats() {
+      if (confirm('Poistetaanko pistetilastot? Profiilit säilyvät.')) {
+        localStorage.removeItem(KEY_STATS);
+        location.reload();
+      }
+    }
+
+    /* ── Drag & drop setup ── */
+
+    function setupZone(zoneId, inputId, handler) {
+      const zone  = document.getElementById(zoneId);
+      const input = document.getElementById(inputId);
+      zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag-over'); });
+      zone.addEventListener('dragleave', ()  => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', e => {
+        e.preventDefault();
+        zone.classList.remove('drag-over');
+        handler(e.dataTransfer.files[0]);
+      });
+      input.addEventListener('change', e => { handler(e.target.files[0]); e.target.value = ''; });
+    }
+
+    /* ── Sivun lataus ── */
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setupZone('profiles-zone', 'profiles-input', processProfilesFile);
+      setupZone('stats-zone',    'stats-input',    processStatsFile);
+
+      const pd = loadProfiles();
+      const sd = loadStats();
+
+      if (pd?.players?.length > 0 || sd?.stats?.length > 0) {
+        mergeAndRender();
+      } else {
+        /* Ei tuonteja – laske tilastot esimerkkitaulukosta */
+        const rivit = document.querySelectorAll('#pelaajataulukko-body tr');
+        let p = 0, g = 0, a = 0, pts = 0;
+        rivit.forEach(r => {
+          const c = r.querySelectorAll('td');
+          if (c.length < 7) return;
+          p++; g += parseInt(c[4].textContent) || 0;
+          a += parseInt(c[5].textContent) || 0;
+          pts += parseInt(c[6].textContent) || 0;
+        });
+        document.getElementById('stat-players').textContent = p;
+        document.getElementById('stat-goals').textContent   = g;
+        document.getElementById('stat-assists').textContent = a;
+        document.getElementById('stat-points').textContent  = pts;
+      }
+    });
   </script>
 
 </body>

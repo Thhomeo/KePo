@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treenit – KePo Hockey</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ── Treenikortti ── */
+    .treeni-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .treeni-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      transition: transform 0.15s;
+    }
+
+    .treeni-card:hover { transform: translateY(-2px); }
+
+    /* Ottelut: keltainen aksentti */
+    .treeni-card.ottelu {
+      border-left: 4px solid var(--yellow);
+    }
+
+    /* ── Päivämäärä-blokki ── */
+    .t-date-block {
+      background: var(--green-dark);
+      color: var(--white);
+      border-radius: 6px;
+      padding: 0.4rem 0.7rem;
+      text-align: center;
+      min-width: 58px;
+      flex-shrink: 0;
+    }
+
+    .treeni-card.ottelu .t-date-block {
+      background: var(--black);
+    }
+
+    .t-weekday {
+      font-size: 0.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--green-main);
+    }
+
+    .treeni-card.ottelu .t-weekday { color: var(--yellow); }
+
+    .t-day {
+      font-size: 1.3rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .t-month {
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: rgba(255,255,255,0.7);
+      margin-top: 0.1rem;
+    }
+
+    /* ── Tapahtuman nimi + sijainti ── */
+    .t-info { flex: 1; min-width: 120px; }
+
+    .t-name {
+      font-weight: 700;
+      font-size: 0.97rem;
+      color: var(--black);
+    }
+
+    .t-meta {
+      font-size: 0.82rem;
+      color: var(--gray);
+      margin-top: 0.15rem;
+    }
+
+    /* ── Kellonaika ── */
+    .t-time {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--green-dark);
+      flex-shrink: 0;
+      min-width: 55px;
+      text-align: right;
+    }
+
+    .treeni-card.ottelu .t-time { color: var(--black); }
+
+    /* ── Ilmoittaudu-nappi ── */
+    .btn-nh {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.4rem 0.95rem;
+      border-radius: 100px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--green-main);
+      color: var(--white);
+      text-decoration: none;
+      transition: opacity 0.2s;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .btn-nh:hover { opacity: 0.82; text-decoration: none; }
+
+    .treeni-card.ottelu .btn-nh {
+      background: var(--black);
+    }
+
+    /* ── Osion otsikko ── */
+    .treeni-section-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--black);
+      border-bottom: 3px solid var(--green-main);
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* ── Nimenhuuto-info-palkki ── */
+    .nh-bar {
+      background: var(--green-light);
+      border-left: 4px solid var(--green-main);
+      border-radius: var(--radius);
+      padding: 0.9rem 1.25rem;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      color: var(--green-dark);
+    }
+
+    .nh-bar strong { font-weight: 700; }
+
+    .nh-bar a {
+      font-weight: 700;
+      color: var(--green-dark);
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+
+    .nh-count-note {
+      margin-left: auto;
+      font-size: 0.82rem;
+      color: var(--gray);
+      font-style: italic;
+    }
+
+    @media (max-width: 600px) {
+      .t-time { text-align: left; }
+      .nh-count-note { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="header-inner">
+      <a class="logo" href="index.html">
+        <img src="images/kepo-logo.png" alt="KePo" class="logo-img"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="logo-puck" style="display:none;">🏒</div>
+        <span class="logo-text">Ke<span>Po</span></span>
+      </a>
+      <button class="nav-toggle" aria-label="Valikko" onclick="toggleNav()">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="main-nav">
+        <a href="index.html">Etusivu</a>
+        <a href="roster.html">Kokoonpano</a>
+        <a href="schedule.html">Otteluohjelma</a>
+        <a href="treenit.html" class="active">Treenit</a>
+        <a href="gallery.html">Kuvagalleria</a>
+        <a href="media.html">Media</a>
+        <a href="archive.html">Muistojen Aarreaitta</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main>
+
+    <h1 class="section-title">Treenit</h1>
+    <p class="section-subtitle">Kalenteri suoraan Nimenhuuto.com:sta – päivittyy automaattisesti</p>
+
+    <!-- ── Harkat ── -->
+    <div class="treeni-section-title">🏒 Treenit</div>
+    <div class="treeni-list" id="harkat-list">
+      <div class="info-box">Haetaan harkkoja…</div>
+    </div>
+
+    <!-- ── Muut tapahtumat / ottelut nimenhuudossa ── -->
+    <div class="treeni-section-title" id="ottelu-title" style="display:none;">🏆 Ottelut Nimenhuudossa</div>
+    <div class="treeni-list" id="ottelu-list"></div>
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>&copy; 2026 KePo Hockey · Lappeenranta &nbsp;&bull;&nbsp; Tehty ❤️:llä ja 🍺:lla</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script>
+    const FI_DAYS   = ['SU','MA','TI','KE','TO','PE','LA'];
+    const FI_MONTHS_SHORT = ['Tam','Hel','Maa','Huh','Tou','Kes','Hei','Elo','Syy','Lok','Mar','Jou'];
+
+    const PROXY   = 'https://corsproxy.io/?url=';
+    const CSV_URL = 'https://kepo.nimenhuuto.com/calendar/csv';
+
+    /* ── Yksinkertainen CSV-parseri (tukee lainausmerkkiä) ── */
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      if (lines.length < 2) return [];
+
+      function parseRow(line) {
+        const cols = [];
+        let inQ = false;
+        let cur = '';
+        for (const c of line) {
+          if (c === '"')       { inQ = !inQ; }
+          else if (c === ',' && !inQ) { cols.push(cur); cur = ''; }
+          else                 { cur += c; }
+        }
+        cols.push(cur);
+        return cols;
+      }
+
+      const headers = parseRow(lines[0]).map(h => h.trim());
+      return lines.slice(1)
+        .filter(l => l.trim())
+        .map(l => {
+          const vals = parseRow(l);
+          const obj  = {};
+          headers.forEach((h, i) => { obj[h] = (vals[i] || '').trim(); });
+          return obj;
+        });
+    }
+
+    /* ── Kortin HTML ── */
+    function treeniCardHTML(ev, type) {
+      const isoDate  = ev['Start Date'] || '';
+      const time     = ev['Start Time'] || '';
+      const location = ev['Location']   || '';
+      const url      = ev['Description'] || 'https://kepo.nimenhuuto.com/events';
+      const name     = (ev['Subject'] || '').replace(/^KePo:\s*/i, '');
+
+      const d      = new Date(isoDate + 'T00:00:00');
+      const wday   = isNaN(d) ? '' : FI_DAYS[d.getDay()];
+      const dayNum = isNaN(d) ? '' : String(d.getDate()).padStart(2, '0');
+      const mon    = isNaN(d) ? '' : FI_MONTHS_SHORT[d.getMonth()];
+
+      return `
+        <div class="treeni-card ${type}">
+          <div class="t-date-block">
+            <div class="t-weekday">${wday}</div>
+            <div class="t-day">${dayNum}</div>
+            <div class="t-month">${mon}</div>
+          </div>
+          <div class="t-info">
+            <div class="t-name">${name}</div>
+            ${location ? `<div class="t-meta">📍 ${location}</div>` : ''}
+          </div>
+          <div class="t-time">${time}</div>
+          <a href="${url}" target="_blank" rel="noopener" class="btn-nh">
+            Ilmoittaudu ↗
+          </a>
+        </div>`;
+    }
+
+    /* ── Hae ja näytä kalenteri ── */
+    async function loadTreenit() {
+      const harkatEl   = document.getElementById('harkat-list');
+      const otteluEl   = document.getElementById('ottelu-list');
+      const otteluTitle = document.getElementById('ottelu-title');
+
+      try {
+        const res = await fetch(PROXY + encodeURIComponent(CSV_URL));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+
+        const all    = parseCSV(text);
+        const today  = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        /* Vain tulevat, aika-järjestyksessä */
+        const upcoming = all
+          .filter(ev => {
+            const d = new Date((ev['Start Date'] || '') + 'T00:00:00');
+            return !isNaN(d) && d >= today;
+          })
+          .sort((a, b) => a['Start Date'].localeCompare(b['Start Date']));
+
+        const harkat  = upcoming.filter(ev =>
+          ev['Subject'].toLowerCase().includes('harkka'));
+        const ottelut = upcoming.filter(ev =>
+          !ev['Subject'].toLowerCase().includes('harkka'));
+
+        /* Harkat */
+        harkatEl.innerHTML = harkat.length
+          ? harkat.map(ev => treeniCardHTML(ev, '')).join('')
+          : '<div class="info-box">Ei tulevia harkkoja kalenterissa.</div>';
+
+        /* Ottelut nimenhuudossa (jos on) */
+        if (ottelut.length) {
+          otteluEl.innerHTML  = ottelut.map(ev => treeniCardHTML(ev, 'ottelu')).join('');
+          otteluTitle.style.display = 'flex';
+        }
+
+      } catch (err) {
+        console.error('Nimenhuuto CSV virhe:', err);
+        const errHTML = `
+          <div class="info-box" style="background:#fff3cd; border-color:#f0b429; color:#7c4a00;">
+            ⚠️ Kalenteria ei voitu hakea juuri nyt (verkkovirhe tai CORS-esto).<br>
+            <a href="https://kepo.nimenhuuto.com/events" target="_blank" rel="noopener"
+               style="color:#7c4a00; font-weight:700;">
+              Avaa kalenteri nimenhuuto.com:ssa ↗
+            </a>
+          </div>`;
+        harkatEl.innerHTML = errHTML;
+      }
+    }
+
+    loadTreenit();
+  </script>
+
+</body>
+</html>

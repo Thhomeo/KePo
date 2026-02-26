@@ -24,7 +24,9 @@
         <a href="index.html" class="active">Etusivu</a>
         <a href="roster.html">Kokoonpano</a>
         <a href="schedule.html">Otteluohjelma</a>
+        <a href="treenit.html">Treenit</a>
         <a href="gallery.html">Kuvagalleria</a>
+        <a href="media.html">Media</a>
         <a href="archive.html">Muistojen Aarreaitta</a>
       </nav>
     </div>
@@ -34,7 +36,7 @@
   <section class="hero">
     <div class="hero-content">
       <div class="hero-badge">Harrasteliiga · Lappeenranta</div>
-      <h1>Tervetuloa <span>KePo:n</span> sivuille</h1>
+      <h1>Tervetuloa <span>Keltun Pojat ry:n</span> sivuille</h1>
       <p>Intohimoa, toveruutta ja jääkiekkoa vuodesta 1974. Pelaamme kovaa ja juhlistamme kovemmin.</p>
       <a href="schedule.html" class="btn">Katso otteluohjelma</a>
     </div>
@@ -43,7 +45,34 @@
   <!-- ===== MAIN ===== -->
   <main>
 
-    <!-- Pikatilaston palkki -->
+    <!-- ─── Seuraava ottelu ─── -->
+    <div class="ngh-wrap">
+      <!-- Kortti: sponsori + ottelutiedot -->
+      <div class="ngh-card">
+
+        <!-- Vasemmalla: sponsorikuva -->
+        <div class="ngh-sponsor">
+          <img src="images/Yhdessä vahvempia.png"
+               alt="Yhdessä vahvempia – KePo × Pub PikkuPete"
+               onerror="this.style.display='none'" />
+        </div>
+
+        <!-- Oikealla: dynaaminen ottelutieto -->
+        <div class="ngh-content" id="ngh-content">
+          <div class="ngh-empty">Haetaan ottelutietoja…</div>
+        </div>
+
+      </div><!-- /ngh-card -->
+
+      <p style="margin-top:0.6rem; font-size:0.85rem;">
+        <a href="schedule.html" style="color:var(--green-main); font-weight:600;">Katso koko otteluohjelma &rarr;</a>
+      </p>
+    </div><!-- /ngh-wrap -->
+
+    <!-- Piilotettu tiedostovalitsin vastustajan logolle -->
+    <input type="file" id="opp-logo-input" accept="image/*" style="display:none" />
+
+    <!-- ─── Pikatilaston palkki ─── -->
     <div class="stats-row">
       <div class="stat-pill">
         <div class="value" id="stat-players">–</div>
@@ -52,6 +81,10 @@
       <div class="stat-pill">
         <div class="value" id="stat-wins">–</div>
         <div class="label">Voitot</div>
+      </div>
+      <div class="stat-pill">
+        <div class="value" id="stat-draws">–</div>
+        <div class="label">Tasapelit</div>
       </div>
       <div class="stat-pill">
         <div class="value" id="stat-losses">–</div>
@@ -63,19 +96,14 @@
       </div>
     </div>
 
-    <!-- Seurasta -->
+    <!-- ─── Seurasta ─── -->
     <h2 class="section-title">Seurasta</h2>
-    <p class="section-subtitle">Ketkä me olemme?</p>
-
-    <div class="info-box">
-      Tervetuloa <strong>KePo:n</strong> kotisivuille! Muokkaa tätä osiota tiedostossa
-      <code>index.html</code> ja lisää oman joukkueesi tarina.
-    </div>
+    <p class="section-subtitle">Keitä me olemme?</p>
 
     <div class="card-grid">
       <div class="card">
         <h3 style="color:var(--green-dark); margin-bottom:0.5rem;">🏒 Kovaa jäällä</h3>
-        <p style="color:var(--gray); font-size:0.93rem;">Annamme kaikkemme joka vuorolla — ainakin ensimmäiset kaksi minuuttia per erä.</p>
+        <p style="color:var(--gray); font-size:0.93rem;">Annamme kaikkemme joka vuorolla — ainakin ensimmäisen vartin.</p>
       </div>
       <div class="card">
         <h3 style="color:var(--green-dark); margin-bottom:0.5rem;">🍺 Kovempaa sen jälkeen</h3>
@@ -87,25 +115,6 @@
       </div>
     </div>
 
-    <!-- Seuraava ottelu -->
-    <h2 class="section-title" style="margin-top:2.5rem;">Seuraava ottelu</h2>
-    <div class="game-list">
-      <div class="game-card">
-        <div class="game-date">
-          <div class="month">Maa</div>
-          <div class="day">07</div>
-        </div>
-        <div class="game-info">
-          <div class="teams">KePo – Vastustaja FC</div>
-          <div class="meta">Hallihalli Ice Arena &nbsp;·&nbsp; 21:30</div>
-        </div>
-        <span class="result-upcoming">Tulossa</span>
-      </div>
-    </div>
-    <p style="margin-top:0.75rem; font-size:0.88rem; color:var(--gray);">
-      <a href="schedule.html">Katso koko otteluohjelma &rarr;</a>
-    </p>
-
   </main>
 
   <!-- ===== FOOTER ===== -->
@@ -114,11 +123,179 @@
   </footer>
 
   <script src="js/main.js"></script>
+  <script src="js/kepo-api.js"></script>
   <script>
-    // Päivitä nämä luvut vastaamaan todellista tilannetta!
-    document.getElementById('stat-players').textContent = '15';
-    document.getElementById('stat-wins').textContent    = '4';
-    document.getElementById('stat-losses').textContent  = '3';
+    /* ── Viikonpäivälyhenteet ── */
+    const FI_DAYS = ['SU','MA','TI','KE','TO','PE','LA'];
+
+    function fiDayAbbr(dateStr) {
+      const d = parseFiDate(dateStr);
+      return isNaN(d) ? '' : FI_DAYS[d.getDay()];
+    }
+
+    function fiMonthNum(dateStr) {
+      if (!dateStr) return '?';
+      const parts = dateStr.split('.');
+      return parts.length >= 2 ? String(parseInt(parts[1])) : '?';
+    }
+
+    /* ── Drag & drop -logiikka vastustajan logolle ── */
+    function setupOppLogoDrop(oppName) {
+      const dropZone = document.getElementById('ngh-opp-drop');
+      const fileInput = document.getElementById('opp-logo-input');
+      if (!dropZone) return;
+
+      function applyLogo(dataUrl) {
+        try {
+          localStorage.setItem('kepo_opp_logo_v1',
+            JSON.stringify({ teamName: oppName, dataUrl }));
+        } catch (e) { /* kvota täynnä – ohita */ }
+        dropZone.innerHTML = `<img src="${dataUrl}" alt="${oppName}" />`;
+      }
+
+      /* Lataa tallennettu logo jos sama vastustaja */
+      try {
+        const saved = JSON.parse(localStorage.getItem('kepo_opp_logo_v1') || 'null');
+        if (saved && saved.teamName === oppName) {
+          applyLogo(saved.dataUrl);
+          return; /* eventit jo asetettu? ei, jatka */
+        }
+      } catch (e) {}
+
+      /* Drag & drop */
+      dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag-over');
+      });
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = ev => applyLogo(ev.target.result);
+        reader.readAsDataURL(file);
+      });
+
+      /* Klikkaus avaa tiedostovalitsimen */
+      dropZone.addEventListener('click', () => fileInput && fileInput.click());
+      if (fileInput) {
+        fileInput.addEventListener('change', () => {
+          const file = fileInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => applyLogo(ev.target.result);
+          reader.readAsDataURL(file);
+          fileInput.value = '';
+        });
+      }
+    }
+
+    /* ── Seuraava ottelu ── */
+    function renderNextGameHero(games) {
+      const content = document.getElementById('ngh-content');
+      if (!content) return;
+
+      const upcoming = games
+        .filter(g => !isPast(g))
+        .sort((a, b) => parseFiDate(gameDate(a)) - parseFiDate(gameDate(b)));
+
+      if (!upcoming.length) {
+        content.innerHTML = '<div class="ngh-empty">Ei tulevia otteluita tiedossa.</div>';
+        return;
+      }
+
+      const g      = upcoming[0];
+      const date   = gameDate(g);
+      const time   = gameTime(g);
+      const venue  = rinkName(g);
+      const opp    = g.HomeTeam === KEPO.TEAM_ID ? awayTeam(g) : homeTeam(g);
+
+      const dayAbbr = fiDayAbbr(date);
+      const dayNum  = fiDay(date);
+      const monNum  = fiMonthNum(date);
+      const dtParts = [dayAbbr, `${dayNum}.${monNum}.`, time ? `KLO ${time}` : ''].filter(Boolean);
+
+      /* Tarkista tallennettu vastustajan logo */
+      let savedLogoHtml = '<span class="ngh-drop-hint">Pudota<br>logo</span>';
+      try {
+        const saved = JSON.parse(localStorage.getItem('kepo_opp_logo_v1') || 'null');
+        if (saved && saved.teamName === opp) {
+          savedLogoHtml = `<img src="${saved.dataUrl}" alt="${opp}" />`;
+        }
+      } catch (e) {}
+
+      content.innerHTML = `
+        <div class="ngh-eyebrow">Seuraava ottelu</div>
+        <div class="ngh-datetime">${dtParts.join(' · ')}</div>
+        ${venue ? `<div class="ngh-venue">📍 ${venue}</div>` : ''}
+        <div class="ngh-matchup">
+          <div class="ngh-team">
+            <img src="images/kepo-logo.png" class="ngh-logo-img"
+                 onerror="this.style.opacity='0.25'" alt="KePo" />
+            <span class="ngh-team-name">KePo</span>
+          </div>
+          <div class="ngh-sep">–</div>
+          <div class="ngh-team">
+            <div class="ngh-opp-drop" id="ngh-opp-drop"
+                 title="Klikkaa tai pudota ${opp}:n logo tähän">
+              ${savedLogoHtml}
+            </div>
+            <span class="ngh-team-name">${opp}</span>
+          </div>
+        </div>`;
+
+      setupOppLogoDrop(opp);
+    }
+
+    /* ── Pelaajamäärä heti sivun latautuessa (ei odoteta API:a) ── */
+    (function () {
+      try {
+        /* roster.html tallentaa muodossa { players: [...], importedAt: '...' } */
+        const saved = JSON.parse(localStorage.getItem('kepo_profiles_v1') || 'null');
+        const count = saved?.players?.length;
+        if (count) document.getElementById('stat-players').textContent = count;
+      } catch (e) {}
+    })();
+
+    /* ── Tilastopillerit (voitot/tasapelit/häviöt API:sta) ── */
+    function renderStats(games) {
+      const played = games.filter(isPast);
+      let wins = 0, draws = 0, losses = 0;
+      played.forEach(g => {
+        const hg = parseInt(homeGoals(g));
+        const ag = parseInt(awayGoals(g));
+        if (hg === ag) { draws++; return; }
+        kepoWon(g) ? wins++ : losses++;
+      });
+      document.getElementById('stat-wins').textContent   = wins;
+      document.getElementById('stat-draws').textContent  = draws;
+      document.getElementById('stat-losses').textContent = losses;
+    }
+
+    /* ── Käynnistä haku ── */
+    KEPO.fetchGames()
+      .then(data => {
+        const wrapper = Array.isArray(data) ? data[0] : data;
+        const games   = wrapper?.Games ?? [];
+        renderNextGameHero(games);
+        renderStats(games);
+      })
+      .catch(() => {
+        const content = document.getElementById('ngh-content');
+        if (content) {
+          content.innerHTML = `
+            <div class="ngh-empty">
+              ⚠️ Ottelutietoja ei voitu hakea juuri nyt.<br>
+              <a href="schedule.html" style="color:var(--yellow); font-weight:700;">
+                Katso otteluohjelma →
+              </a>
+            </div>`;
+        }
+      });
   </script>
 
 </body>
