@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kokoonpano – KePo Hockey</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .spinner {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--gray);
+      font-size: 0.95rem;
+      padding: 1.5rem 0;
+    }
+    .spinner::before {
+      content: '';
+      width: 20px; height: 20px;
+      border: 3px solid var(--green-light);
+      border-top-color: var(--green-main);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #api-source {
+      font-size: 0.78rem;
+      color: var(--gray);
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="header-inner">
+      <a class="logo" href="index.html">
+        <img src="images/kepo-logo.png" alt="KePo" class="logo-img"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="logo-puck" style="display:none;">🏒</div>
+        <span class="logo-text">Ke<span>Po</span></span>
+      </a>
+      <button class="nav-toggle" aria-label="Valikko" onclick="toggleNav()">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="main-nav">
+        <a href="index.html">Etusivu</a>
+        <a href="roster.html" class="active">Kokoonpano</a>
+        <a href="schedule.html">Otteluohjelma</a>
+        <a href="gallery.html">Kuvagalleria</a>
+        <a href="archive.html">Muistojen Aarreaitta</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main>
+
+    <h1 class="section-title">Joukkuekokoonpano</h1>
+    <p class="section-subtitle">Kuntokiekko Etelä-Karjala – Kausi 2025–26</p>
+
+    <!-- Kauden tilastosummary (päivittyy automaattisesti) -->
+    <div class="stats-row" style="margin-bottom:2rem;">
+      <div class="stat-pill">
+        <div class="value" id="stat-players">–</div>
+        <div class="label">Pelaajat</div>
+      </div>
+      <div class="stat-pill">
+        <div class="value" id="stat-goals">–</div>
+        <div class="label">Maalit</div>
+      </div>
+      <div class="stat-pill">
+        <div class="value" id="stat-assists">–</div>
+        <div class="label">Syötöt</div>
+      </div>
+      <div class="stat-pill">
+        <div class="value" id="stat-points">–</div>
+        <div class="label">Pisteet yht.</div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      Päivitä pelaajien pisteet muokkaamalla tätä tiedostoa (<code>roster.html</code>).
+      Tilastokortit päivittyvät automaattisesti taulukon lukujen perusteella.
+    </div>
+
+    <p style="margin-bottom:1rem; font-size:0.88rem; color:var(--gray);">
+      <span class="position-badge pos-f">H</span> Hyökkääjä &nbsp;
+      <span class="position-badge pos-d">P</span> Puolustaja &nbsp;
+      <span class="position-badge pos-g">MV</span> Maalivahti &nbsp;&nbsp;
+      <strong>M</strong> = Maalit &nbsp;·&nbsp; <strong>S</strong> = Syötöt &nbsp;·&nbsp; <strong>P</strong> = Pisteet
+    </p>
+
+    <div class="table-wrap">
+      <table id="pelaajataulukko">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nimi</th>
+            <th>Pelipaikka</th>
+            <th>Kätisyys</th>
+            <th class="center">M</th>
+            <th class="center">S</th>
+            <th class="center">P</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- ── Lisää / muokkaa pelaajia tähän ──
+               Muista päivittää P = M + S aina kun muutat pisteitä! -->
+          <tr>
+            <td>1</td>
+            <td><strong>Pelaaja Yksi</strong></td>
+            <td><span class="position-badge pos-g">MV</span></td>
+            <td>–</td>
+            <td class="center">0</td>
+            <td class="center">0</td>
+            <td class="center"><span class="points-p">0</span></td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td><strong>Matti Meikäläinen</strong></td>
+            <td><span class="position-badge pos-f">H</span></td>
+            <td>V</td>
+            <td class="center"><span class="points-g">5</span></td>
+            <td class="center"><span class="points-a">7</span></td>
+            <td class="center"><span class="points-p">12</span></td>
+          </tr>
+          <tr>
+            <td>11</td>
+            <td><strong>Pekka Puikkoset</strong></td>
+            <td><span class="position-badge pos-f">H</span></td>
+            <td>O</td>
+            <td class="center"><span class="points-g">4</span></td>
+            <td class="center"><span class="points-a">3</span></td>
+            <td class="center"><span class="points-p">7</span></td>
+          </tr>
+          <tr>
+            <td>14</td>
+            <td><strong>Jari Jäähile</strong></td>
+            <td><span class="position-badge pos-d">P</span></td>
+            <td>V</td>
+            <td class="center"><span class="points-g">1</span></td>
+            <td class="center"><span class="points-a">5</span></td>
+            <td class="center"><span class="points-p">6</span></td>
+          </tr>
+          <tr>
+            <td>19</td>
+            <td><strong>Timo Tuuletar</strong></td>
+            <td><span class="position-badge pos-d">P</span></td>
+            <td>O</td>
+            <td class="center"><span class="points-g">0</span></td>
+            <td class="center"><span class="points-a">2</span></td>
+            <td class="center"><span class="points-p">2</span></td>
+          </tr>
+          <tr>
+            <td>22</td>
+            <td><strong>Ville Viisas</strong></td>
+            <td><span class="position-badge pos-f">H</span></td>
+            <td>V</td>
+            <td class="center"><span class="points-g">2</span></td>
+            <td class="center"><span class="points-a">2</span></td>
+            <td class="center"><span class="points-p">4</span></td>
+          </tr>
+          <!-- Lisää pelaajia tähän samalla kaavalla -->
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>&copy; 2026 KePo Hockey · Lappeenranta &nbsp;&bull;&nbsp; Tehty ❤️:llä ja 🍺:lla</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/kepo-api.js"></script>
+  <script>
+    /* --- Pelipaikkojen suomennokset --- */
+    const ROLE_MAP = {
+      'Maalivahti'         : { label: 'MV', cls: 'pos-g' },
+      'Vasen puolustaja'   : { label: 'P',  cls: 'pos-d' },
+      'Oikea puolustaja'   : { label: 'P',  cls: 'pos-d' },
+      'Puolustaja'         : { label: 'P',  cls: 'pos-d' },
+      'Keskushyökkääjä'    : { label: 'H',  cls: 'pos-f' },
+      'Vasen laitahyökkääjä': { label: 'H', cls: 'pos-f' },
+      'Oikea laitahyökkääjä': { label: 'H', cls: 'pos-f' },
+      'Hyökkääjä'          : { label: 'H',  cls: 'pos-f' },
+    };
+
+    function getRole(player) {
+      const name = player.RoleName ?? player.Role ?? player.Position ?? '';
+      return ROLE_MAP[name] ?? { label: '–', cls: 'pos-f' };
+    }
+
+    function playerName(p) {
+      if (p.FirstName && p.LastName) return `${p.FirstName} ${p.LastName}`;
+      if (p.Name) return p.Name;
+      if (p.FullName) return p.FullName;
+      return `Pelaaja ${p.PlayerID ?? '?'}`;
+    }
+
+    function val(p, ...keys) {
+      for (const k of keys) {
+        if (p[k] !== undefined && p[k] !== null) return parseInt(p[k]) || 0;
+      }
+      return 0;
+    }
+
+    function buildTable(players) {
+      /* Järjestä pisteiden mukaan laskevaan järjestykseen */
+      players.sort((a, b) => {
+        const pB = val(b, 'Points', 'Pts') + val(b, 'Goals', 'G') + val(b, 'Assists', 'A');
+        const pA = val(a, 'Points', 'Pts') + val(a, 'Goals', 'G') + val(a, 'Assists', 'A');
+        return pB - pA || val(b, 'Goals', 'G') - val(a, 'Goals', 'G');
+      });
+
+      let totalG = 0, totalA = 0, totalP = 0;
+
+      const rows = players.map((p, i) => {
+        const g    = val(p, 'Goals', 'G', 'goals');
+        const a    = val(p, 'Assists', 'A', 'assists');
+        const pts  = val(p, 'Points', 'Pts', 'points') || g + a;
+        const role = getRole(p);
+        const hand = p.Shoots ?? p.Hand ?? p.Handedness ?? '–';
+        const num  = p.JerseyNumber ?? p.Number ?? p.ShirtNumber ?? '–';
+
+        totalG += g; totalA += a; totalP += pts;
+
+        return `
+          <tr>
+            <td>${num}</td>
+            <td><strong>${playerName(p)}</strong></td>
+            <td><span class="position-badge ${role.cls}">${role.label}</span></td>
+            <td>${hand}</td>
+            <td class="center"><span class="points-g">${g}</span></td>
+            <td class="center"><span class="points-a">${a}</span></td>
+            <td class="center"><span class="points-p">${pts}</span></td>
+          </tr>`;
+      }).join('');
+
+      /* Päivitä tilastokortit */
+      document.getElementById('stat-players').textContent = players.length;
+      document.getElementById('stat-goals').textContent   = totalG;
+      document.getElementById('stat-assists').textContent = totalA;
+      document.getElementById('stat-points').textContent  = totalP;
+
+      return `
+        <div class="info-box" style="margin-bottom:1rem;">
+          <strong>M</strong> = Maalit &nbsp;·&nbsp; <strong>S</strong> = Syötöt &nbsp;·&nbsp;
+          <strong>P</strong> = Pisteet (M+S) &nbsp;·&nbsp; Järjestetty pisteiden mukaan.
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nimi</th>
+                <th>Pelipaikka</th>
+                <th>Kätisyys</th>
+                <th class="center">M</th>
+                <th class="center">S</th>
+                <th class="center">P</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    /* Laske tilastot automaattisesti taulukosta sivun latautuessa */
+    function laskeTilastot() {
+      const rivit = document.querySelectorAll('#pelaajataulukko tbody tr');
+      let pelaajat = 0, maalit = 0, syotot = 0, pisteet = 0;
+      rivit.forEach(rivi => {
+        const solut = rivi.querySelectorAll('td');
+        if (solut.length < 7) return;
+        pelaajat++;
+        maalit  += parseInt(solut[4].textContent) || 0;
+        syotot  += parseInt(solut[5].textContent) || 0;
+        pisteet += parseInt(solut[6].textContent) || 0;
+      });
+      document.getElementById('stat-players').textContent = pelaajat;
+      document.getElementById('stat-goals').textContent   = maalit;
+      document.getElementById('stat-assists').textContent = syotot;
+      document.getElementById('stat-points').textContent  = pisteet;
+    }
+
+    document.addEventListener('DOMContentLoaded', laskeTilastot);
+  </script>
+
+</body>
+</html>

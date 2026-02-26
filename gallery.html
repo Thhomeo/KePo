@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuvagalleria – KePo Hockey</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* Lightbox */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.90);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 1rem;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 90vw;
+      max-height: 80vh;
+      border-radius: 8px;
+      object-fit: contain;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    }
+    #lightbox-caption { color: #fff; font-size: 0.95rem; text-align: center; }
+    #lightbox-close {
+      position: fixed;
+      top: 1.2rem;
+      right: 1.5rem;
+      background: none;
+      border: 2px solid #fff;
+      color: #fff;
+      font-size: 1.4rem;
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    #lightbox-close:hover { background: rgba(255,255,255,0.15); }
+  </style>
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="header-inner">
+      <a class="logo" href="index.html">
+        <img src="images/kepo-logo.png" alt="KePo" class="logo-img"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="logo-puck" style="display:none;">🏒</div>
+        <span class="logo-text">Ke<span>Po</span></span>
+      </a>
+      <button class="nav-toggle" aria-label="Valikko" onclick="toggleNav()">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="main-nav">
+        <a href="index.html">Etusivu</a>
+        <a href="roster.html">Kokoonpano</a>
+        <a href="schedule.html">Otteluohjelma</a>
+        <a href="gallery.html" class="active">Kuvagalleria</a>
+        <a href="archive.html">Muistojen Aarreaitta</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== LIGHTBOX ===== -->
+  <div id="lightbox" onclick="closeLightbox(event)">
+    <button id="lightbox-close" onclick="closeLightbox()">&times;</button>
+    <img id="lightbox-img" src="" alt="" />
+    <p id="lightbox-caption"></p>
+  </div>
+
+  <!-- ===== MAIN ===== -->
+  <main>
+
+    <h1 class="section-title">Kuvagalleria</h1>
+    <p class="section-subtitle">Muistoja jäällä ja sen ulkopuolella</p>
+
+    <div class="info-box">
+      Lisätäksesi kuvia: siirrä kuvatiedostot <code>images/</code>-kansioon, ja korvaa
+      alla olevat paikkamerkit alla olevan mallin mukaisesti. Klikkaa kuvaa suurentaaksesi sen.<br><br>
+      <strong>Malli:</strong>
+      <code>&lt;div class="gallery-item" onclick="openLightbox('images/kuva.jpg','Kuvateksti')"&gt;
+  &lt;img src="images/kuva.jpg" alt="Kuvateksti" /&gt;
+&lt;/div&gt;</code>
+    </div>
+
+    <!-- ── Kausi 2025–26 ── -->
+    <h2 class="section-title" style="font-size:1.2rem; margin-bottom:1rem;">Kausi 2025–26</h2>
+    <div class="gallery-grid" style="margin-bottom:2.5rem;">
+
+      <div class="gallery-item">
+        <div class="gallery-placeholder">🏒<p>Lisää kuva</p></div>
+      </div>
+      <div class="gallery-item">
+        <div class="gallery-placeholder">📸<p>Lisää kuva</p></div>
+      </div>
+      <div class="gallery-item">
+        <div class="gallery-placeholder">🥅<p>Lisää kuva</p></div>
+      </div>
+      <div class="gallery-item">
+        <div class="gallery-placeholder">🍺<p>Pelin jälkeinen kuva</p></div>
+      </div>
+      <div class="gallery-item">
+        <div class="gallery-placeholder">🏒<p>Lisää kuva</p></div>
+      </div>
+      <div class="gallery-item">
+        <div class="gallery-placeholder">📸<p>Lisää kuva</p></div>
+      </div>
+
+    </div>
+
+    <!-- ── Kausi 2024–25 ── -->
+    <h2 class="section-title" style="font-size:1.2rem; margin-bottom:1rem;">Kausi 2024–25</h2>
+    <div class="gallery-grid">
+
+      <div class="gallery-item">
+        <div class="gallery-placeholder">🏒<p>Lisää kuva</p></div>
+      </div>
+      <div class="gallery-item">
+        <div class="gallery-placeholder">📸<p>Lisää kuva</p></div>
+      </div>
+      <div class="gallery-item">
+        <div class="gallery-placeholder">🏆<p>Mestaruus?</p></div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>&copy; 2026 KePo Hockey · Lappeenranta &nbsp;&bull;&nbsp; Tehty ❤️:llä ja 🍺:lla</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script>
+    function openLightbox(src, caption) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').textContent = caption || '';
+      document.getElementById('lightbox').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox(e) {
+      if (!e || e.target === document.getElementById('lightbox') || e.currentTarget.id === 'lightbox-close') {
+        document.getElementById('lightbox').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeLightbox({ target: document.getElementById('lightbox') });
+    });
+  </script>
+
+</body>
+</html>

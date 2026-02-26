@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Otteluohjelma – KePo Hockey</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .spinner {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--gray);
+      font-size: 0.95rem;
+      padding: 1.5rem 0;
+    }
+    .spinner::before {
+      content: '';
+      width: 20px; height: 20px;
+      border: 3px solid var(--green-light);
+      border-top-color: var(--green-main);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="header-inner">
+      <a class="logo" href="index.html">
+        <img src="images/kepo-logo.png" alt="KePo" class="logo-img"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="logo-puck" style="display:none;">🏒</div>
+        <span class="logo-text">Ke<span>Po</span></span>
+      </a>
+      <button class="nav-toggle" aria-label="Valikko" onclick="toggleNav()">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="main-nav">
+        <a href="index.html">Etusivu</a>
+        <a href="roster.html">Kokoonpano</a>
+        <a href="schedule.html" class="active">Otteluohjelma</a>
+        <a href="gallery.html">Kuvagalleria</a>
+        <a href="archive.html">Muistojen Aarreaitta</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main>
+
+    <h1 class="section-title">Otteluohjelma &amp; Tulokset</h1>
+    <p class="section-subtitle">Kuntokiekko Etelä-Karjala Lohko B – Kausi 2025–26</p>
+
+    <!-- Kauden tilanne (päivittyy automaattisesti) -->
+    <div class="stats-row" style="margin-bottom:2rem;">
+      <div class="stat-pill">
+        <div class="value" id="stat-w">–</div>
+        <div class="label">Voitot</div>
+      </div>
+      <div class="stat-pill">
+        <div class="value" id="stat-l">–</div>
+        <div class="label">Häviöt</div>
+      </div>
+      <div class="stat-pill">
+        <div class="value" id="stat-t">–</div>
+        <div class="label">Tasapelit</div>
+      </div>
+      <div class="stat-pill">
+        <div class="value" id="stat-gp">–</div>
+        <div class="label">Pelattu</div>
+      </div>
+    </div>
+
+    <!-- ── TULEVAT OTTELUT ── -->
+    <h2 class="section-title">Tulevat ottelut</h2>
+    <div id="upcoming-games">
+      <div class="spinner">Ladataan otteluohjelmaa...</div>
+    </div>
+
+    <!-- ── MENNEET OTTELUT ── -->
+    <h2 class="section-title" style="margin-top:2.5rem;">Menneet ottelut</h2>
+    <div id="past-games">
+      <div class="spinner">Ladataan tuloksia...</div>
+    </div>
+
+    <!-- ── SARJATAULUKKO (iframe varmuuskopio) ── -->
+    <h2 class="section-title" style="margin-top:2.5rem;">Sarjataulukko</h2>
+    <div class="embed-wrap">
+      <div class="embed-toolbar">
+        <span>🏒 Leijonat Tulospalvelu – Kuntokiekko Etelä-Karjala</span>
+        <a href="https://tulospalvelu.leijonat.fi/serie/?season=2026&lid=71&did=4&stgid=6844"
+           target="_blank" rel="noopener">Avaa omassa välilehdessä ↗</a>
+      </div>
+      <iframe
+        src="https://tulospalvelu.leijonat.fi/serie/?season=2026&lid=71&did=4&stgid=6844"
+        height="550"
+        title="KePo sarjataulukko"
+        loading="lazy"
+      ></iframe>
+      <p style="padding:0.6rem 1rem; font-size:0.8rem; color:var(--gray); background:var(--light);">
+        Jos sisältö ei näy, avaa
+        <a href="https://tulospalvelu.leijonat.fi/serie/?season=2026&lid=71&did=4&stgid=6844"
+           target="_blank" rel="noopener">tulospalvelu.leijonat.fi:ssä</a>.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>&copy; 2026 KePo Hockey · Lappeenranta &nbsp;&bull;&nbsp; Tehty ❤️:llä ja 🍺:lla</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/kepo-api.js"></script>
+  <script>
+    const SERIES_URL = 'https://tulospalvelu.leijonat.fi/serie/?season=2026&lid=71&did=4&stgid=6844';
+
+    async function loadGames() {
+      try {
+        const data = await KEPO.fetchGames();
+
+        /* API palauttaa taulukon: [{LevelName, Games:[...]}, ...] */
+        const wrapper = Array.isArray(data) ? data[0] : data;
+        const all = wrapper.Games ?? wrapper.games ?? [];
+
+        if (!Array.isArray(all) || all.length === 0) {
+          showApiError('upcoming-games', SERIES_URL);
+          showApiError('past-games', SERIES_URL);
+          return;
+        }
+
+        /* Debug – poistetaan kun toimii */
+        console.log('Otteluita yhteensä:', all.length);
+        console.log('KePo TEAM_ID:', KEPO.TEAM_ID, typeof KEPO.TEAM_ID);
+        console.log('Esimerkki – HomeTeam:', all[0]?.HomeTeam, typeof all[0]?.HomeTeam, '| AwayTeam:', all[0]?.AwayTeam);
+        const kepoCheck = all.filter(g => g.HomeTeam === KEPO.TEAM_ID || g.AwayTeam === KEPO.TEAM_ID);
+        console.log('KePon ottelut (string ===):', kepoCheck.length);
+        const kepoCheckLoose = all.filter(g => g.HomeTeam == KEPO.TEAM_ID || g.AwayTeam == KEPO.TEAM_ID);
+        console.log('KePon ottelut (== löysä):', kepoCheckLoose.length);
+
+        /* Suodata vain KePon ottelut – kokeillaan sekä tarkkaa että löysää vertailua */
+        const kepoGames = all
+          .filter(g => g.HomeTeam == KEPO.TEAM_ID || g.AwayTeam == KEPO.TEAM_ID)
+          .sort((a, b) => new Date(a.GameDateDB) - new Date(b.GameDateDB));
+
+        const past     = kepoGames.filter(isPast).reverse(); /* uusin ensin */
+        const upcoming = kepoGames.filter(g => !isPast(g));
+
+        /* Laske kauden tilastot */
+        let wins = 0, losses = 0, ties = 0;
+        past.forEach(g => {
+          const hg = parseInt(homeGoals(g)), ag = parseInt(awayGoals(g));
+          if (hg === ag) { ties++; }
+          else if (kepoWon(g)) { wins++; }
+          else { losses++; }
+        });
+        document.getElementById('stat-w').textContent  = wins;
+        document.getElementById('stat-l').textContent  = losses;
+        document.getElementById('stat-t').textContent  = ties;
+        document.getElementById('stat-gp').textContent = past.length;
+
+        /* Renderöi tulevat */
+        const upEl = document.getElementById('upcoming-games');
+        if (upcoming.length === 0) {
+          upEl.innerHTML = '<p style="color:var(--gray); font-size:0.93rem;">Ei tulevia otteluita merkittynä.</p>';
+        } else {
+          upEl.innerHTML = `<div class="game-list">${upcoming.map(gameCardHTML).join('')}</div>`;
+        }
+
+        /* Renderöi menneet */
+        const pastEl = document.getElementById('past-games');
+        if (past.length === 0) {
+          pastEl.innerHTML = '<p style="color:var(--gray); font-size:0.93rem;">Ei tuloksia vielä.</p>';
+        } else {
+          pastEl.innerHTML = `<div class="game-list">${past.map(gameCardHTML).join('')}</div>`;
+        }
+
+      } catch (err) {
+        console.warn('KePo API virhe (getGames):', err.message);
+        showApiError('upcoming-games', SERIES_URL);
+        showApiError('past-games', SERIES_URL);
+      }
+    }
+
+    loadGames();
+  </script>
+
+</body>
+</html>
