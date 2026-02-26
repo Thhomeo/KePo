@@ -117,6 +117,50 @@
     .status-doubt   { background: #ffedd5; color: #ea580c; }
     .status-ban     { background: #fef9c3; color: #ca8a04; }
     .status-other   { background: #f3f4f6; color: #374151; }
+
+    /* ── Hallinta-paneeli (admin) ── */
+    #admin-panel { display: none; }
+    body.admin-mode #admin-panel { display: block; }
+
+    .admin-btn {
+      padding: 0.25rem 0.75rem;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid #d1d5db;
+      background: transparent;
+      color: var(--gray);
+      transition: border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .admin-btn:hover  { border-color: var(--green-main); color: var(--green-dark); }
+    .admin-btn.open   { border-color: var(--green-main); color: var(--green-main); }
+
+    #admin-pin-wrap {
+      display: none;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 0.7rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+      color: var(--gray);
+    }
+    #admin-pin-wrap.visible { display: flex; }
+    #admin-pin-wrap input {
+      max-width: 160px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 6px;
+      padding: 0.3rem 0.65rem;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    #admin-pin-wrap input:focus { border-color: var(--green-main); }
+    #admin-pin-err { font-size: 0.78rem; color: #dc2626; display: none; }
   </style>
 </head>
 <body>
@@ -148,8 +192,21 @@
   <!-- ===== MAIN ===== -->
   <main>
 
-    <h1 class="section-title">Joukkuekokoonpano</h1>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.25rem;">
+      <h1 class="section-title" style="margin-bottom:0;">Joukkuekokoonpano</h1>
+      <button class="admin-btn" id="admin-btn" onclick="toggleAdminPanel()">🔒 Hallinta</button>
+    </div>
     <p class="section-subtitle">Kuntokiekko Etelä-Karjala – Kausi 2025–26</p>
+
+    <!-- PIN-lomake (piilotettu oletuksena) -->
+    <div id="admin-pin-wrap">
+      <span>🔑 Ylläpitotunnus:</span>
+      <input type="password" id="admin-pin-input" placeholder="PIN"
+             onkeydown="if(event.key==='Enter') checkAdminPin()"
+             autocomplete="off" />
+      <button class="btn-sm" onclick="checkAdminPin()">Avaa</button>
+      <span id="admin-pin-err">Väärä tunnus</span>
+    </div>
 
     <!-- Tilastosummary -->
     <div class="stats-row" style="margin-bottom:2rem;">
@@ -171,7 +228,8 @@
       </div>
     </div>
 
-    <!-- ─── Tuontialueet ─── -->
+    <!-- ─── Tuontialueet (vain hallinta-tilassa näkyvissä) ─── -->
+    <div id="admin-panel">
     <div class="import-grid">
 
       <!-- 1. Pelaajaprofiilit (oma tiedosto) -->
@@ -220,6 +278,7 @@
     <div class="template-row">
       <button class="btn-sm outline" onclick="downloadTemplate()">⬇ Lataa pohja-Excel (kepo-pelaajat.csv)</button>
     </div>
+    </div><!-- /admin-panel -->
 
     <!-- Selite -->
     <p style="margin-bottom:1rem; font-size:0.88rem; color:var(--gray);">
@@ -642,6 +701,58 @@
       });
       input.addEventListener('change', e => { handler(e.target.files[0]); e.target.value = ''; });
     }
+
+    /* ── Hallinta-paneeli (admin) ──────────────────────────────
+       PIN on näkyvissä lähdekoodeissa – tämä suojaa vain satunnaisilta
+       sivulla kävijöiltä, ei teknisiltä käyttäjiltä.
+       Vaihda PIN muuttamalla ADMIN_PIN-arvoa.
+    ───────────────────────────────────────────────────────── */
+    const ADMIN_PIN  = '314159';   // ← Vaihda tähän oma PIN
+    const ADMIN_SESS = 'kepo_admin_v1';
+
+    function isAdmin()    { return sessionStorage.getItem(ADMIN_SESS) === '1'; }
+
+    function setAdmin(on) {
+      document.body.classList.toggle('admin-mode', on);
+      const btn = document.getElementById('admin-btn');
+      if (btn) {
+        btn.textContent = on ? '🔓 Hallinta' : '🔒 Hallinta';
+        btn.classList.toggle('open', on);
+      }
+    }
+
+    function toggleAdminPanel() {
+      if (isAdmin()) {
+        sessionStorage.removeItem(ADMIN_SESS);
+        setAdmin(false);
+        document.getElementById('admin-pin-wrap')?.classList.remove('visible');
+      } else {
+        const wrap = document.getElementById('admin-pin-wrap');
+        wrap?.classList.toggle('visible');
+        if (wrap?.classList.contains('visible')) {
+          document.getElementById('admin-pin-input')?.focus();
+        }
+      }
+    }
+
+    function checkAdminPin() {
+      const inp = document.getElementById('admin-pin-input');
+      const err = document.getElementById('admin-pin-err');
+      if (inp?.value === ADMIN_PIN) {
+        sessionStorage.setItem(ADMIN_SESS, '1');
+        inp.value = '';
+        document.getElementById('admin-pin-wrap')?.classList.remove('visible');
+        if (err) err.style.display = 'none';
+        setAdmin(true);
+      } else {
+        if (err) err.style.display = 'inline';
+        inp.value = '';
+        inp?.focus();
+      }
+    }
+
+    /* Palauta tila jos jo autentikoitu tässä sessiossa */
+    if (isAdmin()) setAdmin(true);
 
     /* ── Sivun lataus ── */
 
