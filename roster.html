@@ -193,7 +193,7 @@
   <main>
 
     <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.25rem;">
-      <h1 class="section-title" style="margin-bottom:0;">Joukkuekokoonpano</h1>
+      <h1 class="section-title" style="margin-bottom:0;">Kokoonpano</h1>
       <button class="admin-btn" id="admin-btn" onclick="toggleAdminPanel()">🔒 Hallinta</button>
     </div>
     <p class="section-subtitle">Kuntokiekko Etelä-Karjala – Kausi 2025–26</p>
@@ -230,11 +230,22 @@
 
     <!-- ─── Tuontialueet (vain hallinta-tilassa näkyvissä) ─── -->
     <div id="admin-panel">
+
+    <!-- Ohje csv/-kansiosta -->
+    <div class="info-box" style="margin-bottom:1rem; font-size:0.88rem;">
+      📂 <strong>Kaikkien näkyviin:</strong> Kopioi tiedostot projektin
+      <code style="background:rgba(0,0,0,0.07); padding:0.1rem 0.4rem; border-radius:4px;">csv/</code>-kansioon
+      — sivu lataa ne automaattisesti jokaiselle kävijälle.<br>
+      <span style="color:var(--gray);">
+        Drag &amp; drop alla toimii esikatseluun (vain sinun selaimessasi).
+      </span>
+    </div>
+
     <div class="import-grid">
 
       <!-- 1. Pelaajaprofiilit (oma tiedosto) -->
       <div>
-        <div class="zone-label">1. Pelaajaprofiilit <small>(kertaluonteinen)</small></div>
+        <div class="zone-label">Pelaajaprofiilit <small>→ csv/kepo-pelaajat.csv</small></div>
         <div class="import-zone" id="profiles-zone">
           <input type="file" id="profiles-input" accept=".xls,.xlsx,.csv" style="display:none" />
           <div class="zone-before" onclick="document.getElementById('profiles-input').click()">
@@ -254,7 +265,7 @@
 
       <!-- 2. Pistepörssi (tulospalvelu) -->
       <div>
-        <div class="zone-label">2. Pistetilastot <small>(viikoittainen)</small></div>
+        <div class="zone-label">Pistetilastot <small>→ csv/kepo-pisteet.xls</small></div>
         <div class="import-zone" id="stats-zone">
           <input type="file" id="stats-input" accept=".xls,.xlsx" style="display:none" />
           <div class="zone-before" onclick="document.getElementById('stats-input').click()">
@@ -446,6 +457,102 @@
       try { return JSON.parse(localStorage.getItem(KEY_STATS)) || null; } catch { return null; }
     }
 
+    /* ── Lataa tiedostot csv/-kansiosta → kaikille yhteinen data ──────────
+       Kun kopioit tiedostosi projektin csv/-kansioon, sivu lataa ne
+       automaattisesti jokaiselle sivulla kävijälle.
+       Tuetut tiedostonimet:
+         csv/kepo-pelaajat.csv        (profiilit)
+         csv/kepo-pisteet.xls / .xlsx / .csv  (pistepörssi)
+    ───────────────────────────────────────────────────────────────────── */
+    async function fetchFromCsvFolder() {
+      let anyLoaded = false;
+
+      /* 1. Pelaajaprofiilit */
+      try {
+        const res = await fetch('csv/kepo-pelaajat.csv');
+        if (res.ok) {
+          const text    = await res.text();
+          const wb      = XLSX.read(text, { type: 'string' });
+          const ws      = wb.Sheets[wb.SheetNames[0]];
+          const rows    = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          if (rows.length >= 2) {
+            const headers   = rows[0].map(h => String(h || '').trim());
+            const numIdx    = findCol(headers, '#', 'Numero', 'Nro', 'N');
+            const nameIdx   = findCol(headers, 'Nimi', 'Pelaaja', 'Name');
+            const posIdx    = findCol(headers, 'Pelipaikka', 'PP', 'Pos');
+            const handIdx   = findCol(headers, 'Kätisyys', 'Käsi', 'K', 'Hand');
+            const statusIdx = findCol(headers, 'Status', 'Kunto', 'Tilanne');
+            if (nameIdx >= 0) {
+              const players = rows.slice(1)
+                .map(r => ({
+                  num    : String(r[numIdx]    || '').trim() || '–',
+                  name   : String(r[nameIdx]   || '').trim(),
+                  pos    : String(r[posIdx]    || '').trim() || 'H',
+                  hand   : String(r[handIdx]   || '').trim() || '–',
+                  status : normalizeStatus(r[statusIdx])
+                }))
+                .filter(p => p.name && !p.name.startsWith('--'));
+              if (players.length > 0) {
+                localStorage.setItem(KEY_PROFILES,
+                  JSON.stringify({ players, importedAt: new Date().toISOString(), source: 'file' }));
+                anyLoaded = true;
+              }
+            }
+          }
+        }
+      } catch (e) { /* tiedostoa ei löydy – jatketaan */ }
+
+      /* 2. Pistepörssi – kokeillaan eri muotoja */
+      const statsUrls = [
+        'csv/kepo-pisteet.xls',
+        'csv/kepo-pisteet.xlsx',
+        'csv/kepo-pisteet.csv'
+      ];
+      for (const url of statsUrls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const buf   = await res.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          let wb;
+          if (url.endsWith('.csv')) {
+            wb = XLSX.read(new TextDecoder('utf-8').decode(bytes), { type: 'string' });
+          } else {
+            wb = XLSX.read(bytes, { type: 'array', codepage: 1252 });
+          }
+          const ws      = wb.Sheets[wb.SheetNames[0]];
+          const rows    = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          if (rows.length >= 2) {
+            const headers    = rows[0].map(h => String(h || '').trim());
+            const playerIdx  = findCol(headers, 'Pelaaja', 'Nimi', 'Player');
+            const teamIdx    = findCol(headers, 'Joukkue', 'Seura', 'Team');
+            const goalsIdx   = findCol(headers, 'M', 'Maalit', 'G');
+            const assistsIdx = findCol(headers, 'S', 'Syötöt', 'A');
+            const pointsIdx  = findCol(headers, 'P', 'Pisteet', 'Pts');
+            if (teamIdx >= 0) {
+              const stats = rows.slice(1)
+                .filter(r => KEPO_NAMES.includes(String(r[teamIdx] || '').trim()))
+                .map(r => ({
+                  name : String(r[playerIdx] || '').trim(),
+                  g    : parseInt(r[goalsIdx])   || 0,
+                  a    : parseInt(r[assistsIdx]) || 0,
+                  pts  : parseInt(r[pointsIdx])  || 0
+                }))
+                .filter(s => s.name);
+              if (stats.length > 0) {
+                localStorage.setItem(KEY_STATS,
+                  JSON.stringify({ stats, importedAt: new Date().toISOString(), source: 'file' }));
+                anyLoaded = true;
+                break;
+              }
+            }
+          }
+        } catch (e) { /* kokeillaan seuraavaa muotoa */ }
+      }
+
+      return anyLoaded;
+    }
+
     /* ── Yhdistä + renderöi taulukko ── */
 
     function mergeAndRender() {
@@ -519,18 +626,24 @@
 
       /* Päivitä tuontialueiden ulkonäkö */
       if (profileData?.players?.length > 0) {
-        const d = new Date(profileData.importedAt);
+        const d   = new Date(profileData.importedAt);
+        const src = profileData.source === 'file'
+          ? '📂 csv/kepo-pelaajat.csv'
+          : `Tuotu ${d.toLocaleDateString('fi-FI')}`;
         document.getElementById('profiles-after').style.display = 'flex';
         document.querySelector('#profiles-zone .zone-before').style.display = 'none';
         document.getElementById('profiles-info').textContent =
-          `${profileData.players.length} pelaajaa – ${d.toLocaleDateString('fi-FI')}`;
+          `${profileData.players.length} pelaajaa – ${src}`;
       }
       if (statsData?.stats?.length > 0) {
-        const d = new Date(statsData.importedAt);
+        const d   = new Date(statsData.importedAt);
+        const src = statsData.source === 'file'
+          ? '📂 csv/kepo-pisteet.*'
+          : `${d.toLocaleDateString('fi-FI')} klo ${d.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' })}`;
         document.getElementById('stats-after').style.display = 'flex';
         document.querySelector('#stats-zone .zone-before').style.display = 'none';
         document.getElementById('stats-info').textContent =
-          `${statsData.stats.length} pelaajaa – ${d.toLocaleDateString('fi-FI')} klo ${d.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' })}`;
+          `${statsData.stats.length} pelaajaa – ${src}`;
       }
     }
 
@@ -756,9 +869,13 @@
 
     /* ── Sivun lataus ── */
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       setupZone('profiles-zone', 'profiles-input', processProfilesFile);
       setupZone('stats-zone',    'stats-input',    processStatsFile);
+
+      /* Lataa ensin csv/-kansion tiedostot (kaikkien yhteinen data).
+         Ne ylikirjoittavat localStoragen, joten kaikki kävijät näkevät saman. */
+      await fetchFromCsvFolder();
 
       const pd = loadProfiles();
       const sd = loadStats();
@@ -781,6 +898,9 @@
         document.getElementById('stat-assists').textContent = a;
         document.getElementById('stat-points').textContent  = pts;
       }
+
+      /* Palauta admin-tila sessiosta */
+      if (isAdmin()) setAdmin(true);
     });
   </script>
 
