@@ -118,6 +118,22 @@
     .status-ban     { background: #fef9c3; color: #ca8a04; }
     .status-other   { background: #f3f4f6; color: #374151; }
 
+    /* ── Lajiteltavat sarakeotsikit ── */
+    thead th.sortable {
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+    thead th.sortable:hover { background: #2a2a2a; }
+    thead th.sortable::after {
+      content: ' ↕';
+      opacity: 0.3;
+      font-size: 0.72em;
+      font-weight: 400;
+    }
+    thead th.sort-asc::after  { content: ' ↑'; opacity: 1; }
+    thead th.sort-desc::after { content: ' ↓'; opacity: 1; }
+
     /* ── Hallinta-paneeli (admin) ── */
     #admin-panel { display: none; }
     body.admin-mode #admin-panel { display: block; }
@@ -297,20 +313,20 @@
       <span class="position-badge pos-d">P</span> Puolustaja &nbsp;
       <span class="position-badge pos-g">MV</span> Maalivahti &nbsp;&nbsp;
       <strong>M</strong> = Maalit &nbsp;·&nbsp; <strong>S</strong> = Syötöt &nbsp;·&nbsp; <strong>P</strong> = Pisteet &nbsp;&nbsp;
-      Kätisyys: <strong>O</strong> oikea &nbsp;·&nbsp; <strong>V</strong> vasen &nbsp;·&nbsp; <strong>🪵</strong> puukäsi
+      Kätisyys: &nbsp;🔥 ylin 10 % &nbsp;·&nbsp; 🌟 seuraava 10 % &nbsp;·&nbsp; 🍻 keski 50 % &nbsp;·&nbsp; 🧊 seuraavat 10 % &nbsp;·&nbsp; 🪵 alin 20 %
     </p>
 
     <div class="table-wrap">
       <table id="pelaajataulukko">
         <thead>
           <tr>
-            <th>#</th>
-            <th>Nimi</th>
-            <th>Pelipaikka</th>
-            <th>Kätisyys</th>
-            <th class="center">M</th>
-            <th class="center">S</th>
-            <th class="center">P</th>
+            <th class="sortable" data-col="num"  onclick="sortBy('num')">#</th>
+            <th class="sortable" data-col="name" onclick="sortBy('name')">Nimi</th>
+            <th class="sortable" data-col="pos"  onclick="sortBy('pos')">Pelipaikka</th>
+            <th class="center">Kätisyys</th>
+            <th class="center sortable" data-col="g"   onclick="sortBy('g')">M</th>
+            <th class="center sortable" data-col="a"   onclick="sortBy('a')">S</th>
+            <th class="center sortable" data-col="pts" onclick="sortBy('pts')">P</th>
           </tr>
         </thead>
         <tbody id="pelaajataulukko-body">
@@ -439,6 +455,24 @@
       return String(raw || '').trim() || '–';
     }
 
+    /* ── Suoritusemoji pisteiden perusteella ──────────────────
+       Ylin  10 % → 🔥   Seuraava 10 % → 🌟
+       Keski 50 % → 🍻   Seuraavat 20 % → 🧊   Alin 10 % → 🪵
+       Tasapelistä (kaikilla 0 p.) → 🍻
+    ─────────────────────────────────────────────────────────── */
+    function scoreEmoji(pts, allPts) {
+      const n      = allPts.length;
+      const maxVal = n > 0 ? Math.max(...allPts) : 0;
+      if (n === 0 || maxVal === 0) return '🍻';          // ei pisteitä vielä
+      const rank = allPts.filter(p => p > pts).length;  // parempia pelaajia
+      const pct  = rank / n;                             // 0 = paras, 1 = huonoin
+      if (pct < 0.10) return '🔥';
+      if (pct < 0.20) return '🌟';
+      if (pct < 0.70) return '🍻';
+      if (pct < 0.80) return '🧊';
+      return '🪵';
+    }
+
     function statusHTML(status) {
       if (!status) return '';
       const s = String(status).toLowerCase();
@@ -446,6 +480,61 @@
       if (s.includes('epävarma')) return '<br><small class="status-badge status-doubt">❓ Epävarma</small>';
       if (s.includes('pelikiellossa')) return '<br><small class="status-badge status-ban">🚫 Pelikiellossa</small>';
       return `<br><small class="status-badge status-other">${status}</small>`;
+    }
+
+    /* ── Taulukon lajittelu ───────────────────────────────────────
+       Klikkaa sarakeotsiikkoa → lajittelee sen mukaan.
+       Toinen klikkaus kääntää järjestyksen.
+    ─────────────────────────────────────────────────────────── */
+    let sortState = { col: 'num', dir: 'asc' };
+
+    function sortBy(col) {
+      if (sortState.col === col) {
+        sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortState.col = col;
+        /* Pisteet/maalit/syötöt: oletuksena suurin ensin */
+        sortState.dir = ['g', 'a', 'pts'].includes(col) ? 'desc' : 'asc';
+      }
+      mergeAndRender();
+    }
+
+    function sortPlayers(players) {
+      const { col, dir } = sortState;
+      const mult = dir === 'asc' ? 1 : -1;
+      const POS_ORDER = { 'MV': 0, 'P': 1, 'H': 2 };
+
+      return [...players].sort((a, b) => {
+        switch (col) {
+          case 'num': {
+            const na = parseInt(a.num), nb = parseInt(b.num);
+            if (isNaN(na) && isNaN(nb)) return 0;
+            if (isNaN(na)) return 1;   /* '–' aina loppuun */
+            if (isNaN(nb)) return -1;
+            return (na - nb) * mult;
+          }
+          case 'name':
+            return (a.name || '').localeCompare(b.name || '', 'fi') * mult;
+          case 'pos': {
+            const pa = POS_ORDER[(a.pos || '').toUpperCase()] ?? 3;
+            const pb = POS_ORDER[(b.pos || '').toUpperCase()] ?? 3;
+            return (pa - pb) * mult;
+          }
+          case 'g':   return ((a.g   || 0) - (b.g   || 0)) * mult;
+          case 'a':   return ((a.a   || 0) - (b.a   || 0)) * mult;
+          case 'pts': return ((a.pts || 0) - (b.pts || 0)) * mult;
+          default:    return 0;
+        }
+      });
+    }
+
+    function updateSortHeaders() {
+      document.querySelectorAll('thead th[data-col]').forEach(th => {
+        th.classList.remove('sort-asc', 'sort-desc');
+        if (th.dataset.col === sortState.col) {
+          th.classList.add(sortState.dir === 'asc' ? 'sort-asc' : 'sort-desc');
+        }
+      });
     }
 
     /* ── Tallennetun datan luku ── */
@@ -586,19 +675,15 @@
 
       if (players.length === 0) return;
 
-      /* Järjestä pelinumeron mukaan; numerottomat (–) loppuun */
-      players.sort((a, b) => {
-        const na = parseInt(a.num), nb = parseInt(b.num);
-        if (isNaN(na) && isNaN(nb)) return 0;
-        if (isNaN(na)) return 1;
-        if (isNaN(nb)) return -1;
-        return na - nb;
-      });
+      /* Lajittele valitun tilan mukaan (oletuksena pelinumero) */
+      players = sortPlayers(players);
+      updateSortHeaders();
 
       const tbody = document.getElementById('pelaajataulukko-body');
       let totalG = 0, totalA = 0, totalP = 0;
 
       const maxPts = Math.max(...players.map(p => p.pts || 0));
+      const allPts = players.map(p => p.pts || 0);   /* kaikki pisteet scoreEmoji:a varten */
 
       tbody.innerHTML = players.map(p => {
         const badge = posBadge(p.pos);
@@ -610,7 +695,7 @@
             <td>${p.num || '–'}</td>
             <td><strong>${crown}${p.name}</strong>${statusHTML(p.status)}</td>
             <td><span class="position-badge ${badge.cls}">${badge.label}</span></td>
-            <td>${formatHand(p.hand)}</td>
+            <td class="center" style="font-size:1.2rem;">${scoreEmoji(pts, allPts)}</td>
             <td class="center"><span class="points-g">${g}</span></td>
             <td class="center"><span class="points-a">${a}</span></td>
             <td class="center"><span class="points-p">${pts}</span></td>
